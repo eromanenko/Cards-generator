@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Cards Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .card {
+            width: 6.2cm; /* Card width adjusted for A4 page with margins */
+            height: 3cm;
+            font-size: 20px;
+            line-height: 1.2;
+            padding: 8px;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin: 4px;
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+        }
+
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px;
+        }
+        
+        @page {
+            size: A4;
+            margin: 0;
+        }
+
+        @media print {
+            body {
+                background: none;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+            .cards-container {
+                page-break-after: always;
+                margin: 0;
+                padding: 0 6mm; /* A4 page margins */
+                gap: 6mm; /* Gap between cards */
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                justify-items: center;
+                align-items: center;
+            }
+            .card {
+                margin: 0;
+                page-break-inside: avoid; /* Prevents card from breaking across pages */
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center">
+
+    <div class="no-print w-full max-w-2xl bg-white m-8 p-8 rounded-xl shadow-lg">
+        <h1 class="text-3xl font-bold text-center mb-4">Task Card Generator</h1>
+        <p class="text-gray-600 text-center mb-6">
+            Copy data from a Google Sheet (format: "Task;Score") and paste below.
+            <br>
+            For example: `Do 10 push-ups, followed by 5 squats;2`
+            <br>
+            If text and score are in A and B columns, paste to C formula `=A1&";"&B1`
+        </p>
+
+        <textarea id="dataInput" rows="10" placeholder="Paste your data here..."
+            class="w-full p-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none mb-4"></textarea>
+        
+        <div class="flex justify-center space-x-4">
+            <button id="generateBtn" class="bg-blue-600 text-white font-bold py-3 px-6 rounded-full shadow-md hover:bg-blue-700 transition duration-300">
+                Generate Cards
+            </button>
+            <button id="printBtn" class="bg-green-600 text-white font-bold py-3 px-6 rounded-full shadow-md hover:bg-green-700 transition duration-300 hidden">
+                Print Page (Save as PDF)
+            </button>
+        </div>
+        
+        <p class="text-center text-sm text-gray-500 mt-6">
+            Card colors: <span class="font-bold text-green-600">1 point (green)</span>,
+            <span class="font-bold text-yellow-600">2 points (yellow)</span>,
+            <span class="font-bold text-red-600">3 points (red)</span>.
+        </p>
+    </div>
+
+    <div id="cardsContainer" class="cards-container w-full max-w-3xl">
+        <!-- Cards will be added here -->
+    </div>
+
+    <script>
+        document.getElementById('generateBtn').addEventListener('click', generateCards);
+        document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+        function generateCards() {
+            const dataInput = document.getElementById('dataInput').value;
+            const cardsContainer = document.getElementById('cardsContainer');
+            cardsContainer.innerHTML = '';
+            
+            const lines = dataInput.split('\n').filter(line => line.trim() !== '');
+
+            if (lines.length === 0) {
+                // Using a custom message instead of alert() for better UX
+                showCustomAlert('Please paste data to generate cards.');
+                return;
+            }
+
+            lines.forEach(line => {
+                const parts = line.split(';');
+                if (parts.length < 2) return;
+
+                const task = parts[0].trim();
+                const score = parseInt(parts[1].trim(), 10);
+
+                if (isNaN(score)) return;
+
+                const card = document.createElement('div');
+                let colorClass;
+
+                // Set color based on specific score values
+                if (score === 1) {
+                    colorClass = 'bg-green-500';
+                } else if (score === 2) {
+                    colorClass = 'bg-yellow-500';
+                } else if (score === 3) {
+                    colorClass = 'bg-red-500';
+                } else {
+                    colorClass = 'bg-gray-500'; // Default color for scores not 1, 2, or 3
+                }
+                
+                card.className = `card ${colorClass} shadow-md`;
+                card.textContent = task;
+                cardsContainer.appendChild(card);
+            });
+
+            // Show the print button after cards are generated
+            document.getElementById('printBtn').classList.remove('hidden');
+        }
+
+        // A simple function to display a message without using alert()
+        function showCustomAlert(message) {
+            const container = document.createElement('div');
+            container.className = "fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50";
+
+            const modal = document.createElement('div');
+            modal.className = "bg-white p-6 rounded-lg shadow-xl max-w-sm w-full text-center";
+            modal.innerHTML = `
+                <p class="text-lg font-semibold mb-4">${message}</p>
+                <button onclick="this.closest('.fixed').remove()" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-full hover:bg-blue-700 transition duration-300">
+                    OK
+                </button>
+            `;
+            container.appendChild(modal);
+            document.body.appendChild(container);
+        }
+    </script>
+</body>
+</html>
